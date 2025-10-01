@@ -1,1 +1,14 @@
 @import "tailwindcss";
+.p-datatable .p-datatable-thead > tr > th {
+  background-color: #168E6A;
+  color: #fff;
+  font-weight: bold;
+}
+
+.p-datatable .p-datatable-tbody > tr:hover {
+  background-color: #e6f7f1;
+}
+
+.p-datatable .p-datatable-tbody > tr > td {
+  color: #292D32;
+}
