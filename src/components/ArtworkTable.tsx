@@ -1,9 +1,9 @@
-// src/components/ArtworkTable.tsx
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useMemo } from "react";
 import { DataTable } from "primereact/datatable";
 import { Column } from "primereact/column";
 import { Checkbox } from "primereact/checkbox";
 import { Button } from "primereact/button";
+import { Card } from "primereact/card";
 import type { DataTablePageEvent } from "primereact/datatable";
 import type { Artwork } from "../types/types";
 import { fetchArtworks } from "../api/artworkApi";
@@ -17,10 +17,6 @@ const ArtworkTable: React.FC = () => {
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [currentPage, setCurrentPage] = useState(1);
 
-  const [selectAllAcrossPages, setSelectAllAcrossPages] = useState(false);
-  const [excludedIds, setExcludedIds] = useState<Set<number>>(new Set());
-
-  // Fetch page data
   const loadPage = async (page: number) => {
     setLoading(true);
     const { data, total } = await fetchArtworks(page, ROWS_PER_PAGE);
@@ -33,136 +29,82 @@ const ArtworkTable: React.FC = () => {
     loadPage(currentPage);
   }, [currentPage]);
 
-  // Pagination
   const onPage = (event: DataTablePageEvent) => setCurrentPage(event.page! + 1);
 
-  // Row selection logic
-  const isRowSelected = (id: number) =>
-    selectAllAcrossPages ? !excludedIds.has(id) : selectedIds.has(id);
-
+  const isRowSelected = (id: number) => selectedIds.has(id);
   const toggleSelectRow = (id: number) => {
-    if (selectAllAcrossPages) {
-      const newExcluded = new Set(excludedIds);
-      if (newExcluded.has(id)) newExcluded.delete(id);
-      else newExcluded.add(id);
-      setExcludedIds(newExcluded);
-    } else {
-      const newSelected = new Set(selectedIds);
-      if (newSelected.has(id)) newSelected.delete(id);
-      else newSelected.add(id);
-      setSelectedIds(newSelected);
-    }
+    const newSelected = new Set(selectedIds);
+    if (newSelected.has(id)) newSelected.delete(id);
+    else newSelected.add(id);
+    setSelectedIds(newSelected);
   };
 
-  const toggleSelectAllOnPage = (selectAll: boolean) => {
-    if (selectAllAcrossPages) {
-      const newExcluded = new Set(excludedIds);
-      artworks.forEach((art) => {
-        if (selectAll) newExcluded.delete(art.id);
-        else newExcluded.add(art.id);
-      });
-      setExcludedIds(newExcluded);
-    } else {
-      const newSelected = new Set(selectedIds);
-      artworks.forEach((art) => {
-        if (selectAll) newSelected.add(art.id);
-        else newSelected.delete(art.id);
-      });
-      setSelectedIds(newSelected);
-    }
+  const selectedArtworks = useMemo(
+    () => artworks.filter((art) => isRowSelected(art.id)),
+    [artworks, selectedIds]
+  );
+
+  const selectedCount = useMemo(() => selectedIds.size, [selectedIds.size]);
+
+  const codeTemplate = (rowData: Artwork) => <span>{rowData.id}</span>;
+
+  const handleSubmit = () => {
+    console.log("Selected Artworks:", Array.from(selectedIds));
+    alert(`Submitted ${selectedCount} selected artworks!`);
   };
 
-  // Row checkbox template
-  const rowCheckboxTemplate = (rowData: Artwork) => (
+  const selectedCheckboxTemplate = (rowData: Artwork) => (
     <Checkbox
-      checked={isRowSelected(rowData.id)}
+      checked={true}
       onChange={() => toggleSelectRow(rowData.id)}
+      style={{ margin: "0 auto" }}
     />
   );
 
+  const mainHeaderStyle = {
+    backgroundColor: "#f5f5f5",
+    color: "#666",
+    fontWeight: 600,
+    padding: "12px 8px",
+    borderBottom: "2px solid #90caf9",
+    borderRight: "1px solid #e0e0e0",
+  };
+  const mainRowStyle = {
+    padding: "12px 8px",
+    borderRight: "1px solid #e0e0e0",
+    color: "#333",
+  };
+  const selectedHeaderStyle = {
+    backgroundColor: "#f5f5f5",
+    color: "#666",
+    fontWeight: 500,
+    padding: "10px 8px",
+    borderBottom: "1px solid #ddd",
+    borderRight: "1px solid #e0e0e0",
+  };
+  const selectedRowStyleDetail = {
+    padding: "10px 8px",
+    borderRight: "1px solid #e0e0e0",
+    color: "#333",
+  };
+  const cardHeaderStyle = {
+    backgroundColor: "#f5f5f5",
+    borderBottom: "1px solid #ddd",
+    color: "#333",
+    padding: "12px 16px",
+    fontWeight: 500,
+  };
+
   return (
-    <div className="p-m-4">
-      {/* Sticky Selection Summary */}
-      <div
-        style={{
-          position: "sticky",
-          top: 0,
-          background: "#F5F5F5",
-          zIndex: 10,
-          padding: "12px 20px",
-          borderBottom: "1px solid #B4B6B7",
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
-          borderRadius: "6px",
-          marginBottom: "1rem",
-        }}
-      >
-        <h4 style={{ color: "#168E6A", margin: 0 }}>Selection Summary</h4>
-        <p style={{ margin: 0, color: "#292D32" }}>
-          Total Selected:{" "}
-          {selectAllAcrossPages
-            ? totalRecords - excludedIds.size
-            : selectedIds.size}
-        </p>
-        <div>
-          <Button
-            label="Select All Across Pages"
-            icon="pi pi-check"
-            className="p-button-success p-mr-2"
-            style={{ backgroundColor: "#FBBO3B", borderColor: "#FBBO3B" }}
-            onClick={() => {
-              setSelectAllAcrossPages(true);
-              setExcludedIds(new Set());
-              setSelectedIds(new Set());
-            }}
-          />
-          <Button
-            label="Deselect All Across Pages"
-            icon="pi pi-times"
-            className="p-button-danger"
-            style={{ backgroundColor: "#FF6B6B", borderColor: "#FF6B6B" }}
-            onClick={() => {
-              setSelectAllAcrossPages(false);
-              setExcludedIds(new Set());
-              setSelectedIds(new Set());
-            }}
-          />
-        </div>
-      </div>
-
-      {/* Page Selection Panel */}
-      <div
-        className="p-card p-p-3 p-mb-3"
-        style={{
-          backgroundColor: "#F5F5F5",
-          borderRadius: "6px",
-          boxShadow: "0 2px 4px rgba(0,0,0,0.05)",
-        }}
-      >
-        <h4 style={{ color: "#168E6A" }}>Page Selection Panel</h4>
-        <div>
-          <Button
-            label="Select All on Page"
-            icon="pi pi-check"
-            className="p-button-success p-mr-2"
-            style={{ backgroundColor: "#FBBO3B", borderColor: "#FBBO3B" }}
-            onClick={() => toggleSelectAllOnPage(true)}
-          />
-          <Button
-            label="Deselect All on Page"
-            icon="pi pi-times"
-            className="p-button-warning"
-            style={{ backgroundColor: "#FF6B6B", borderColor: "#FF6B6B" }}
-            onClick={() => toggleSelectAllOnPage(false)}
-          />
-        </div>
-      </div>
-
-      {/* DataTable */}
+    <div style={{ padding: "1rem" }}>
       <DataTable
         value={artworks}
+        selection={artworks.filter((a) => isRowSelected(a.id))} // PrimeReact expects selected row objects
+        onSelectionChange={(e) =>
+          setSelectedIds(new Set(e.value.map((a: Artwork) => a.id)))
+        }
+        selectionMode="checkbox"
+        dataKey="id"
         paginator
         first={(currentPage - 1) * ROWS_PER_PAGE}
         rows={ROWS_PER_PAGE}
@@ -172,19 +114,119 @@ const ArtworkTable: React.FC = () => {
         loading={loading}
         responsiveLayout="scroll"
         emptyMessage="No artworks found"
+        showGridlines
+        stripedRows={false}
+        tableStyle={{ minWidth: "50rem", border: "1px solid #e0ee0" }}
+        selectionPageOnly
       >
-        <Column header="Select" body={rowCheckboxTemplate}></Column>
-        <Column field="title" header="Title" sortable></Column>
+        <Column
+          selectionMode="multiple"
+          headerStyle={mainHeaderStyle}
+          style={{ width: "3rem" }}
+        />
+        <Column
+          field="id"
+          header="Code"
+          body={codeTemplate}
+          headerStyle={mainHeaderStyle}
+          bodyStyle={mainRowStyle}
+        />
+        <Column
+          field="title"
+          header="Name"
+          sortable
+          headerStyle={mainHeaderStyle}
+          bodyStyle={mainRowStyle}
+          style={{ minWidth: "16rem" }}
+        />
         <Column
           field="place_of_origin"
-          header="Place of Origin"
+          header="Category"
           sortable
-        ></Column>
-        <Column field="artist_display" header="Artist" sortable></Column>
-        <Column field="inscriptions" header="Inscriptions"></Column>
-        <Column field="date_start" header="Date Start" sortable></Column>
-        <Column field="date_end" header="Date End" sortable></Column>
+          headerStyle={mainHeaderStyle}
+          bodyStyle={mainRowStyle}
+          style={{ minWidth: "12rem" }}
+        />
       </DataTable>
+
+      <Card title={`Selected Rows (${selectedCount})`} style={cardHeaderStyle}>
+        {selectedCount === 0 ? (
+          <div
+            style={{
+              padding: "20px",
+              textAlign: "center",
+              color: "#999",
+              fontStyle: "italic",
+              border: "1px dashed #ddd",
+              borderRadius: "4px",
+              margin: "10px 0",
+            }}
+          >
+            <p>Select rows...</p>
+          </div>
+        ) : (
+          <>
+            <DataTable
+              value={selectedArtworks}
+              responsiveLayout="scroll"
+              showGridlines
+              tableStyle={{ minWidth: "50rem", border: "1px solid #e0e0e0" }}
+              pt={{
+                headerRow: { style: selectedHeaderStyle },
+              }}
+            >
+              <Column
+                header=" "
+                body={selectedCheckboxTemplate}
+                headerStyle={selectedHeaderStyle}
+                style={{ width: "3rem" }}
+              />
+              <Column
+                field="id"
+                header="Code"
+                body={codeTemplate}
+                headerStyle={selectedHeaderStyle}
+                bodyStyle={selectedRowStyleDetail}
+              />
+              <Column
+                field="title"
+                header="Name"
+                headerStyle={selectedHeaderStyle}
+                bodyStyle={selectedRowStyleDetail}
+                style={{ minWidth: "16rem" }}
+              />
+              <Column
+                field="place_of_origin"
+                header="Category"
+                headerStyle={selectedHeaderStyle}
+                bodyStyle={selectedRowStyleDetail}
+                style={{ minWidth: "12rem" }}
+              />
+            </DataTable>
+
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "center",
+                padding: "16px 0",
+              }}
+            >
+              <Button
+                label="Submit"
+                icon="pi pi-check"
+                style={{
+                  backgroundColor: "#4caf50",
+                  borderColor: "#4caf50",
+                  padding: "8px 20px",
+                  fontWeight: 500,
+                  color: "white",
+                }}
+                onClick={handleSubmit}
+              />
+            </div>
+          </>
+        )}
+      </Card>
     </div>
   );
 };
